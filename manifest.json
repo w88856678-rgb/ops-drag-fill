@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "运营拖拽填",
+  "version": "0.2.0",
+  "description": "把自己提供的文字拆成可拖动的本地字段卡。不读取网页，不自动提交。",
+  "permissions": [
+    "sidePanel"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "打开运营拖拽填"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "minimum_chrome_version": "116"
+}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>运营拖拽填</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand-mark">拖</div>
+      <div>
+        <h1>运营拖拽填</h1>
+        <p>拖进来，再拖出去</p>
+      </div>
+      <button id="clearButton" class="ghost" type="button">清空</button>
+    </header>
+
+    <main>
+      <section id="dropZone" class="drop-zone" tabindex="0">
+        <div class="drop-icon">↓</div>
+        <strong>把完整资料拖到这里</strong>
+        <span>支持文本、JSON、表格行、键值对</span>
+        <button id="pasteButton" type="button">或直接粘贴</button>
+      </section>
+
+      <section id="editorSection" class="editor-section hidden">
+        <label for="rawInput">原始资料</label>
+        <textarea id="rawInput" rows="7" spellcheck="false"></textarea>
+        <button id="saveButton" class="primary" type="button">生成拖拽卡片</button>
+      </section>
+
+      <section id="cardsSection" class="cards-section hidden">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">可拖拽资料</span>
+            <h2 id="cardCount">0 个字段</h2>
+          </div>
+          <button id="editButton" class="ghost" type="button">编辑</button>
+        </div>
+
+        <article id="allCard" class="all-card" draggable="true">
+          <div>
+            <span class="eyebrow">原始文本</span>
+            <h3>全部资料</h3>
+            <p>拖到多行文本框中</p>
+          </div>
+          <span class="drag-handle">⠿</span>
+        </article>
+
+        <div id="fieldCards" class="field-cards"></div>
+      </section>
+
+      <section class="how-to">
+        <span class="eyebrow">怎么用</span>
+        <ol>
+          <li>从文档或网页选中完整资料，拖进上方区域。</li>
+          <li>拖出一张资料卡只会传递该字段的纯文本。</li>
+          <li>只把所需的卡片拖到你信任的输入框。</li>
+          <li>资料保存在当前面板内存，结束后请点清空。</li>
+        </ol>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status"></div>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>
