@@ -24,3 +24,7 @@
 Tab 聚焦「选取」并按 Enter，即可选中一项文字。用系统复制快捷键复制内容，按 Esc 收起。扩展不会主动读取或更改剪贴板。使用 `node --test test/*.cjs` 检查解析、撤销和权限范围。
 
 编辑框内用 Esc 放弃草稿，Ctrl+Enter 或 ⌘+Enter 生成卡片。关闭面板页面时会清空临时资料。练习页上的「保留本轮试填」只更新当前页面的撤销起点。
+
+## 浏览器回归
+
+可选测试使用 Playwright 的 Chromium 临时配置文件。先在测试环境安装 Playwright 与对应 Chromium，再运行 `node test/browser.mjs`。测试只操作演示资料和仓库自带的练习页面，不加载个人浏览器配置。可用 TEST_CHROMIUM 指向支持扩展的测试版 Chromium 可执行文件。
