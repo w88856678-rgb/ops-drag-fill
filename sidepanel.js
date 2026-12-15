@@ -24,6 +24,8 @@ function bindDrag(element, payloadFactory) {
 }
 
 function render() {
+  document.querySelector("#selected-value").value = "";
+  document.querySelector("#copy-area").hidden = true;
   const hasData = Boolean(currentData.raw);
   document.querySelector("#save-local").disabled = !hasData;
   dropZone.classList.toggle("hidden", hasData);
@@ -49,11 +51,19 @@ function render() {
     value.textContent = field.value;
     value.title = field.value;
 
-    const handle = document.createElement("span");
-    handle.className = "drag-handle";
-    handle.textContent = "⠿";
-
-    card.append(key, value, handle);
+    const choose = document.createElement("button");
+    choose.type = "button";
+    choose.className = "choose-value";
+    choose.textContent = "选取";
+    choose.setAttribute("aria-label", "选取字段 " + field.key);
+    choose.onclick = () => {
+      document.querySelector("#copy-area").hidden = false;
+      const target = document.querySelector("#selected-value");
+      target.value = field.value;
+      target.focus();
+      target.select();
+    };
+    card.append(key, value, choose);
     bindDrag(card, () => field.value);
     fieldCards.append(card);
   });
@@ -147,4 +157,12 @@ document.querySelector("#load-local").onchange = async event => {
   rawInput.value = "";
   render();
   transfer.textContent = "已恢复 " + candidate.fields.length + " 张卡片。";
+};
+
+document.querySelector("#selected-value").onkeydown = event => {
+  if (event.key === "Escape") {
+    event.target.value = "";
+    document.querySelector("#copy-area").hidden = true;
+    document.querySelector("#editButton").focus();
+  }
 };

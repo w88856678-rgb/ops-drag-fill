@@ -213,3 +213,8 @@ h2 { margin-top: 2px; font-size: 19px; letter-spacing: -.03em; }
 .transfer p,.transfer label { display:block; margin:10px 0; line-height:1.6 }
 .transfer input { margin-top:5px; max-width:100% }
 .transfer button:disabled { opacity:.55; cursor:default }
+.field-card { grid-template-columns: minmax(60px,.8fr) minmax(80px,1.3fr) auto; }
+.choose-value { padding:6px 9px; border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:7px }
+button:focus-visible, summary:focus-visible, textarea:focus-visible, input:focus-visible { outline:3px solid #1167b6; outline-offset:2px }
+#copy-area:not([hidden]) {display:block; margin-top:16px; line-height:1.6 }
+#selected-value {width:100%; min-height:70px; margin-top:6px}

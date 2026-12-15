@@ -17,7 +17,7 @@
     </header>
 
     <main>
-      <section id="dropZone" class="drop-zone" tabindex="0">
+      <section id="dropZone" class="drop-zone">
         <div class="drop-icon">↓</div>
         <strong>把完整资料拖到这里</strong>
         <span>支持文本、JSON、表格行、键值对</span>
@@ -48,6 +48,9 @@
           <span class="drag-handle">⠿</span>
         </article>
 
+        <label id="copy-area" hidden>已选中内容，按 Ctrl+C 或 ⌘C 复制，Esc 收起
+          <textarea id="selected-value" rows="3" readonly spellcheck="false"></textarea>
+        </label>
         <div id="fieldCards" class="field-cards"></div>
       </section>
 
