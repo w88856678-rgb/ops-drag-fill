@@ -1,14 +1,18 @@
 'use strict';
 const undo = document.getElementById('undo');
 const report = document.getElementById('report');
-const originals = new Map();
+const originals = createUndo();
 const display = value => value || '空白';
 document.querySelectorAll('input, select').forEach(control => {
+  control.addEventListener('input', () => {
+    originals.forget(control);
+    undo.disabled = !originals.size;
+  });
   control.addEventListener('dragover', event => event.preventDefault());
   control.addEventListener('drop', event => {
     event.preventDefault();
     const next = event.dataTransfer.getData('text/plain').trim();
-    if (control.readOnly || !next) {
+    if (control.readOnly || control.disabled || !next) {
       report.textContent = '只读或空白，不改动。';
       return;
     }
@@ -20,15 +24,13 @@ document.querySelectorAll('input, select').forEach(control => {
     }
     const before = control.value;
     if (before === next) return;
-    if (!originals.has(control)) originals.set(control, before);
-    control.value = next;
+    originals.apply(control,next);
     report.textContent = [display(before), display(next)].join(' → ');
-    undo.disabled = false;
+    undo.disabled = !originals.size;
   });
 });
 undo.onclick = () => {
-  for (const [field, value] of originals) field.value = value;
-  originals.clear();
+  const restored = originals.restore();
   undo.disabled = true;
-  report.textContent = '已撤销本轮拖入的字段。';
+  report.textContent = '已恢复 ' + restored + ' 个字段，保留手动修改。';
 };
