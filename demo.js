@@ -3,10 +3,25 @@ const undo = document.getElementById('undo');
 const report = document.getElementById('report');
 const originals = createUndo();
 const display = value => value || '空白';
+const accept = document.getElementById('accept');
+function showChanges() {
+  const messages=originals.preview().map(({field,original,after})=>{
+    const row=document.createElement('li');
+    row.textContent=field.labels[0].firstChild.textContent+'　'+display(original)+' → '+display(after);
+    return row;
+  });
+  document.getElementById('changes').replaceChildren(...messages);
+  undo.disabled = accept.disabled = !messages.length;
+}
+accept.onclick=()=>{
+  originals.accept();
+  showChanges();
+  report.textContent='已保留当前字段。下一轮从这些值开始。';
+};
 document.querySelectorAll('input, select').forEach(control => {
   control.addEventListener('input', () => {
     originals.forget(control);
-    undo.disabled = !originals.size;
+    showChanges();
   });
   control.addEventListener('dragover', event => event.preventDefault());
   control.addEventListener('drop', event => {
@@ -26,11 +41,11 @@ document.querySelectorAll('input, select').forEach(control => {
     if (before === next) return;
     originals.apply(control,next);
     report.textContent = [display(before), display(next)].join(' → ');
-    undo.disabled = !originals.size;
+    showChanges();
   });
 });
 undo.onclick = () => {
   const restored = originals.restore();
-  undo.disabled = true;
+  showChanges();
   report.textContent = '已恢复 ' + restored + ' 个字段，保留手动修改。';
 };

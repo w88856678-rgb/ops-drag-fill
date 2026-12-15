@@ -13,6 +13,10 @@ function createUndo() {
       if (next === original) changes.delete(field);
       else changes.set(field, {original, after:next});
     },
+    preview() {
+      return [...changes].map(([field, change]) => ({field, ...change}));
+    },
+    accept() { changes.clear(); },
     restore() {
       let count=0;
       for(const [field, change] of changes) {

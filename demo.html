@@ -8,7 +8,7 @@ pre{background:#e2f0d5;padding:18px;border-radius:12px;font:inherit;user-select:
 fieldset{background:white;padding:20px;border:1px solid #c6d3cc;border-radius:14px;min-width:0}
 label{display:block;margin:0 0 16px}input,select,button{font:inherit;padding:8px;border-radius:6px;border:1px solid #a6b3ab;width:100%}
 button{background:#174a3c;color:white}button:disabled{opacity:.5}
-output{display:block;white-space:pre-wrap;overflow-wrap:anywhere}input[readonly]{background:#eef1f1}
+#changes{padding-left:20px;overflow-wrap:anywhere}#accept{margin-bottom:8px}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere}input[readonly]{background:#eef1f1}
 </style>
 <h1>试填一张活动卡</h1>
 <p>选中绿色区的文字，拖到侧边栏生成字段卡，再把单张卡拖到对应输入框。这个演示页不会提交表单。</p>
@@ -20,6 +20,8 @@ output{display:block;white-space:pre-wrap;overflow-wrap:anywhere}input[readonly]
 <label>日期<input id="date" type="date"></label>
 <label>场地<select id="place"><option value="">请选择</option><option>花园</option><option>教室</option></select></label>
 <label>只读编号<input readonly id="code" value="DEMO"></label>
+<ul aria-label="本轮更改" id="changes"></ul>
+<button id="accept" disabled>保留本轮试填</button>
 <button id="undo" disabled>撤销本轮试填</button>
 <output aria-live="polite" id="report"></output>
 </fieldset>
