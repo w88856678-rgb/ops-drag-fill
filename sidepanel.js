@@ -84,7 +84,7 @@ function render() {
 
 async function saveRaw(raw) {
   const clean = cleanText(raw);
-  if (!clean) return;
+  if (!clean) { showToast("请输入字段或取消编辑。"); return; }
   try { currentData = makeCards(clean); }
   catch (error) { showToast(error.message); return; }
   revision++;
@@ -131,6 +131,8 @@ document.querySelector("#clearButton").addEventListener("click", async () => {
   document.querySelector("#load-local").value = "";
   currentData = { raw: "", fields: [] };
   rawInput.value = "";
+  cardCount.textContent = "0 个字段";
+  toast.textContent = "";
   fieldCards.replaceChildren();
   render();
 });
@@ -179,3 +181,20 @@ document.querySelector("#selected-value").onkeydown = event => {
     document.querySelector("#editButton").focus();
   }
 };
+
+function cancelEdit() {
+  revision++;
+  rawInput.value = "";
+  editorSection.classList.add("hidden");
+  document.querySelector(currentData.raw ? "#editButton" : "#pasteButton").focus();
+}
+document.querySelector("#cancelEdit").onclick = cancelEdit;
+rawInput.onkeydown = event => {
+  if (event.isComposing) return;
+  if (event.key === "Escape") cancelEdit();
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    saveRaw(rawInput.value);
+  }
+};
+window.addEventListener("pagehide", () => document.querySelector("#clearButton").click());
