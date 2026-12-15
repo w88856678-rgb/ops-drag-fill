@@ -7,6 +7,7 @@ const allCard = document.querySelector("#allCard");
 const cardCount = document.querySelector("#cardCount");
 const toast = document.querySelector("#toast");
 
+let revision = 0;
 let currentData = { raw: "", fields: [] };
 
 function showToast(message) {
@@ -24,6 +25,7 @@ function bindDrag(element, payloadFactory) {
 
 function render() {
   const hasData = Boolean(currentData.raw);
+  document.querySelector("#save-local").disabled = !hasData;
   dropZone.classList.toggle("hidden", hasData);
   cardsSection.classList.toggle("hidden", !hasData);
   editorSection.classList.add("hidden");
@@ -60,7 +62,9 @@ function render() {
 async function saveRaw(raw) {
   const clean = cleanText(raw);
   if (!clean) return;
-  currentData = { raw: clean, fields: parseText(clean) };
+  try { currentData = makeCards(clean); }
+  catch (error) { showToast(error.message); return; }
+  revision++;
   rawInput.value = "";
   render();
   showToast(`已生成 ${currentData.fields.length} 张卡片`);
@@ -99,6 +103,9 @@ document.querySelector("#editButton").addEventListener("click", () => {
 });
 
 document.querySelector("#clearButton").addEventListener("click", async () => {
+  revision++;
+  document.querySelector("#transfer-result").textContent = "";
+  document.querySelector("#load-local").value = "";
   currentData = { raw: "", fields: [] };
   rawInput.value = "";
   fieldCards.replaceChildren();
@@ -107,3 +114,37 @@ document.querySelector("#clearButton").addEventListener("click", async () => {
 
 bindDrag(allCard, () => currentData.raw);
 render();
+
+const transfer = document.querySelector("#transfer-result");
+document.querySelector("#save-local").onclick = () => {
+  if (!currentData.raw) return;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([backupCards(currentData)], {type:"application/json"}));
+  link.download = "field-cards.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+};
+rawInput.addEventListener("input", () => { revision++; });
+document.querySelector("#load-local").onchange = async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  event.target.value = "";
+  const current = ++revision;
+  let candidate;
+  try {
+    if (file.size > 1024 * 1024) throw Error();
+    candidate = readCards(await file.arrayBuffer());
+  } catch {
+    if (revision === current) transfer.textContent = "请检查备份格式、内容和大小。当前资料未改动。";
+    return;
+  }
+  if (revision !== current) return;
+  if (!confirm("将用备份中的 " + candidate.fields.length + " 个字段替换当前资料和草稿。继续吗？")) {
+    transfer.textContent = "已取消恢复。";
+    return;
+  }
+  currentData = candidate;
+  rawInput.value = "";
+  render();
+  transfer.textContent = "已恢复 " + candidate.fields.length + " 张卡片。";
+};

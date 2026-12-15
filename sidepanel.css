@@ -207,3 +207,9 @@ h2 { margin-top: 2px; font-size: 19px; letter-spacing: -.03em; }
   transition: 160ms ease;
 }
 .toast.show { opacity: 1; transform: translateY(0); }
+
+.transfer { margin:16px 0; color:var(--ink); overflow-wrap:anywhere }
+.transfer summary { cursor:pointer; font-weight:700 }
+.transfer p,.transfer label { display:block; margin:10px 0; line-height:1.6 }
+.transfer input { margin-top:5px; max-width:100% }
+.transfer button:disabled { opacity:.55; cursor:default }

@@ -43,4 +43,30 @@ function parseText(raw) {
   return fields;
 }
 
-if (typeof module !== "undefined") module.exports = {parseText};
+
+function makeCards(text) {
+  const raw = cleanText(text);
+  if (!raw || raw.length > 100000) throw Error("请输入 1 到 100000 个字符。");
+  const fields = parseText(raw);
+  if (!fields.length || fields.length > 500) throw Error("每组支持 1 到 500 张卡片。");
+  if(fields.some(field=>!field.key || !field.value)) throw Error("请检查是否有空白的字段名或内容。");
+  return {raw,fields};
+}
+
+function backupCards(current) {
+  return JSON.stringify({format:"ops-drag-fill-v1", text:current.raw},null,2);
+}
+
+function readCards(buffer) {
+  if (buffer.byteLength > 1024*1024) throw Error("文件超过 1 MB。");
+  let data;
+  try {
+    data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(buffer));
+  } catch {
+    throw Error("无法读取，请选择 UTF-8 JSON 备份。");
+  }
+  if (data?.format!=="ops-drag-fill-v1" || typeof data.text!=="string") throw Error("不是受支持的卡片备份。");
+  return makeCards(data.text);
+}
+
+if (typeof module !== "undefined") module.exports = {parseText,makeCards,backupCards,readCards};

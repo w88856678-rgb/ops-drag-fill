@@ -16,3 +16,18 @@ test('no silent loss when a value spans lines or a label occurs twice', () => {
   assert.deepEqual(parseText('未分组的文字'),[{key:'完整内容',value:'未分组的文字'}]);
   assert.deepEqual(parseText(' \r\n'),[]);
 });
+
+const {makeCards,backupCards,readCards}=require('../fields.js');
+test('backup roundtrip retains repeated labels without exporting other state',()=>{
+  const input = makeCards('名字：春\n名字：夏\n行二');
+  const bytes = Buffer.from(backupCards({...input,other:'ignored'}));
+  assert.deepEqual(readCards(bytes),input);
+  assert.ok(!bytes.includes('ignored'));
+});
+test('reject invalid backups and oversized pastes',()=>{
+  for(const v of ['{}','{','{"format":"ops-drag-fill-v2","text":"a"}'])
+    assert.throws(()=>readCards(Buffer.from(v)));
+  assert.throws(()=>makeCards('a'.repeat(100001)));
+  assert.throws(()=>makeCards('名字：字\n'.repeat(501)));
+  assert.throws(()=>makeCards('{" ":"a"}'));
+});
