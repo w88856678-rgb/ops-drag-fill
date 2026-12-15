@@ -31,3 +31,11 @@ test('reject invalid backups and oversized pastes',()=>{
   assert.throws(()=>makeCards('名字：字\n'.repeat(501)));
   assert.throws(()=>makeCards('{" ":"a"}'));
 });
+
+test('search normalizes width, case and multiple keywords without changing cards',()=>{
+ const {matches}=require('../fields.js');
+ const field=Object.freeze({key:'活动编号',value:'AB３'});
+ assert.equal(matches(field,'编号 ab3'),true);
+ assert.equal(matches(field,'编号 AB4'),false);
+ assert.equal(matches(field,'   '),true);
+});

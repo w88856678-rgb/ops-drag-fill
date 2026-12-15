@@ -23,7 +23,20 @@ function bindDrag(element, payloadFactory) {
   });
 }
 
+function filterCards() {
+  const query = document.querySelector("#filter").value;
+  let count = 0;
+  Array.from(fieldCards.children).forEach((card, i) => {
+    card.hidden = !matches(currentData.fields[i], query);
+    if (!card.hidden) count++;
+  });
+  document.querySelector("#found").textContent = !query ? "" : count ? "匹配 " + count + " 个字段" : "没有匹配的字段";
+}
+document.querySelector("#filter").oninput = filterCards;
+
 function render() {
+  document.querySelector("#filter").value = "";
+  document.querySelector("#found").textContent = "";
   document.querySelector("#selected-value").value = "";
   document.querySelector("#copy-area").hidden = true;
   const hasData = Boolean(currentData.raw);

@@ -69,4 +69,10 @@ function readCards(buffer) {
   return makeCards(data.text);
 }
 
-if (typeof module !== "undefined") module.exports = {parseText,makeCards,backupCards,readCards};
+function matches(field, query) {
+  const normalize = s => cleanText(s).normalize("NFKC").toLowerCase();
+  const text = normalize(field.key) + " " + normalize(field.value);
+  return normalize(query).split(/\s+/).every(word => text.includes(word));
+}
+
+if (typeof module !== "undefined") module.exports = {matches,parseText,makeCards,backupCards,readCards};

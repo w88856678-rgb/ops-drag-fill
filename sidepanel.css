@@ -218,3 +218,6 @@ h2 { margin-top: 2px; font-size: 19px; letter-spacing: -.03em; }
 button:focus-visible, summary:focus-visible, textarea:focus-visible, input:focus-visible { outline:3px solid #1167b6; outline-offset:2px }
 #copy-area:not([hidden]) {display:block; margin-top:16px; line-height:1.6 }
 #selected-value {width:100%; min-height:70px; margin-top:6px}
+#filter {width:100%; padding:9px; margin-top:12px; background:white; border:1px solid var(--line); border-radius:8px; font:inherit}
+#found {color:var(--muted);margin:5px 0}
+.field-card[hidden] {display:none}
