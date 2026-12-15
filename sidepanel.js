@@ -15,45 +15,6 @@ function showToast(message) {
   window.setTimeout(() => toast.classList.remove("show"), 1800);
 }
 
-function cleanText(value) {
-  return String(value ?? "").replace(/\u00a0/g, " ").trim();
-}
-
-function parseText(raw) {
-  const text = cleanText(raw);
-  if (!text) return [];
-
-  try {
-    const json = JSON.parse(text);
-    if (json && typeof json === "object" && !Array.isArray(json)) {
-      return Object.entries(json).map(([key, value]) => ({
-        key: cleanText(key),
-        value: typeof value === "string" ? cleanText(value) : JSON.stringify(value)
-      }));
-    }
-  } catch (_) {}
-
-  const lines = text.split(/\r?\n/).map(cleanText).filter(Boolean);
-  const fields = [];
-
-  for (const line of lines) {
-    let match = line.match(/^(.{1,40}?)[：:]\s*(.+)$/);
-    if (!match && line.includes("\t")) {
-      const [key, ...rest] = line.split("\t");
-      match = [line, key, rest.join(" ")];
-    }
-    if (!match) match = line.match(/^(.{1,40}?)\s{2,}(.+)$/);
-    if (match) {
-      const key = cleanText(match[1]).replace(/^[-*•\d.、\s]+/, "");
-      const value = cleanText(match[2]);
-      if (key && value) fields.push({ key, value });
-    }
-  }
-
-  if (!fields.length) fields.push({ key: "完整内容", value: text });
-  return fields;
-}
-
 function bindDrag(element, payloadFactory) {
   element.addEventListener("dragstart", (event) => {
     event.dataTransfer.effectAllowed = "copy";
