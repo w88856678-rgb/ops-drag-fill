@@ -82,11 +82,19 @@ function render() {
   });
 }
 
-async function saveRaw(raw) {
+function saveRaw(raw, { fromDrop = false } = {}) {
   const clean = cleanText(raw);
   if (!clean) { showToast("请输入字段或取消编辑。"); return; }
-  try { currentData = makeCards(clean); }
+  let candidate;
+  try { candidate = makeCards(clean); }
   catch (error) { showToast(error.message); return; }
+  if (fromDrop && !editorSection.classList.contains("hidden") &&
+      cleanText(rawInput.value) && rawInput.value !== raw &&
+      !confirm("拖入的资料将替换尚未保存的草稿。继续吗？")) {
+    rawInput.focus();
+    return;
+  }
+  currentData = candidate;
   revision++;
   rawInput.value = "";
   render();
@@ -108,7 +116,7 @@ for (const eventName of ["dragleave", "drop"]) {
 dropZone.addEventListener("drop", (event) => {
   event.preventDefault();
   const text = event.dataTransfer.getData("text/plain");
-  if (text) saveRaw(text);
+  if (text) saveRaw(text, { fromDrop: true });
   else showToast("没有读取到文本内容");
 });
 
@@ -120,7 +128,7 @@ document.querySelector("#pasteButton").addEventListener("click", async (event) =
 
 document.querySelector("#saveButton").addEventListener("click", () => saveRaw(rawInput.value));
 document.querySelector("#editButton").addEventListener("click", () => {
-  rawInput.value = currentData.raw;
+  if (editorSection.classList.contains("hidden")) rawInput.value = currentData.raw;
   editorSection.classList.remove("hidden");
   rawInput.focus();
 });
@@ -190,7 +198,8 @@ function cancelEdit() {
 }
 document.querySelector("#cancelEdit").onclick = cancelEdit;
 rawInput.onkeydown = event => {
-  if (event.isComposing) return;
+  // Some IMEs send the last candidate key after compositionend.
+  if (event.isComposing || event.keyCode === 229) return;
   if (event.key === "Escape") cancelEdit();
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();

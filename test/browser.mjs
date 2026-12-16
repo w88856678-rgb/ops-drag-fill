@@ -17,6 +17,34 @@ try {
   await page.goto('chrome-extension://'+new URL(worker.url()).host+'/sidepanel.html');
   const get=id=>page.locator('#'+id);
   await get('pasteButton').click();
+  const dropText = text => get('dropZone').evaluate((zone, value) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/plain', value);
+    zone.dispatchEvent(new DragEvent('drop', { dataTransfer, cancelable: true }));
+  }, text);
+  await get('rawInput').fill('场地：草稿');
+  await dropText('{"":"空白字段名"}');
+  assert.equal(await get('rawInput').inputValue(), '场地：草稿');
+  page.once('dialog', d => d.dismiss());
+  await dropText('场地：展厅');
+  assert.equal(await get('rawInput').inputValue(), '场地：草稿');
+  assert.equal(await page.locator('.field-card').count(), 0);
+  page.once('dialog', d => d.accept());
+  await dropText('场地：展厅');
+  assert.equal(await page.locator('.field-value').innerText(), '展厅');
+  await get('editButton').click();
+  await get('rawInput').fill('字段：编辑中');
+  await get('editButton').click();
+  assert.equal(await get('rawInput').inputValue(), '字段：编辑中');
+  for (const key of ['Escape', 'Enter']) {
+    for (const ime of [{isComposing:true}, {keyCode:229}]) {
+      await get('rawInput').evaluate((input, opts) => {
+        input.dispatchEvent(new KeyboardEvent('keydown', opts));
+      }, {key, ctrlKey:key === 'Enter', bubbles:true, ...ime});
+      assert.equal(await get('rawInput').inputValue(), '字段：编辑中');
+      assert.equal(await page.locator('.field-value').innerText(), '展厅');
+    }
+  }
   await get('rawInput').fill('日期：2027-04-15\n场地：花园');
   await get('rawInput').press('Control+Enter');
   await get('filter').fill('场地');
