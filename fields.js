@@ -4,19 +4,49 @@ function cleanText(value) {
   return String(value ?? "").replace(/\u00a0/g, " ").trim();
 }
 
+// Only call after native JSON validation. Use slices of the source for numbers
+// and nested values, since parsing to a JS object rounds numbers and drops keys.
+function objectMembers(text) {
+  const result = [];
+  let depth = 0, start = 0, key;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === '"') {
+      for (i++; i < text.length && text[i] !== '"'; i++) {
+        if (text[i] === "\\") i++;
+      }
+    } else if (char === "{" || char === "[") {
+      depth++;
+      if (depth === 1) start = i + 1;
+    } else if (depth === 1 && char === ":") {
+      key = JSON.parse(text.slice(start, i));
+      start = i + 1;
+    } else if (depth === 1 && (char === "," || char === "}")) {
+      if (key !== undefined) result.push([key, text.slice(start, i).trim()]);
+      if (char === "}") break;
+      start = i + 1;
+    } else if (char === "}" || char === "]") {
+      depth--;
+    }
+  }
+  return result;
+}
+
 function parseText(raw) {
   const text = cleanText(raw);
   if (!text) return [];
 
-  try {
-    const json = JSON.parse(text);
-    if (json && typeof json === "object" && !Array.isArray(json)) {
-      return Object.entries(json).map(([key, value]) => ({
+  if (text.startsWith("{")) {
+    try {
+      JSON.parse(text);
+      return objectMembers(text).map(([key, value]) => ({
         key: cleanText(key),
-        value: typeof value === "string" ? cleanText(value) : JSON.stringify(value)
+        value: value.startsWith('"') ? cleanText(JSON.parse(value)) : value
       }));
+    } catch {
+      if (/^\{\s*"/.test(text)) throw Error("JSON 对象不完整或格式错误，请核对括号和引号。");
     }
-  } catch (_) {}
+  }
 
   const lines = text.split(/\r?\n/).map(cleanText).filter(Boolean);
   const fields = [];
@@ -61,7 +91,12 @@ function readCards(buffer) {
   if (buffer.byteLength > 1024*1024) throw Error("文件超过 1 MB。");
   let data;
   try {
-    data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(buffer));
+    const source = new TextDecoder("utf-8",{fatal:true}).decode(buffer);
+    data = JSON.parse(source);
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      const keys = objectMembers(source).map(([key]) => key);
+      if (new Set(keys).size !== keys.length) throw Error();
+    }
   } catch {
     throw Error("无法读取，请选择 UTF-8 JSON 备份。");
   }

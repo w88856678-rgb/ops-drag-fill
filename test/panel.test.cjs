@@ -39,3 +39,36 @@ test('search normalizes width, case and multiple keywords without changing cards
  assert.equal(matches(field,'编号 AB4'),false);
  assert.equal(matches(field,'   '),true);
 });
+
+test('JSON retains source order, repeated labels and unrounded numeric values', () => {
+  const longNumber = String(2n ** 53n + 1n);
+  const text = `{"7":${longNumber}, "3":-0, "7":1.2300, "指数":1e400}`;
+  const cards = makeCards(text);
+  assert.deepEqual(cards.fields, [
+    {key:'7',value:longNumber}, {key:'3',value:'-0'},
+    {key:'7',value:'1.2300'}, {key:'指数',value:'1e400'}
+  ]);
+  assert.deepEqual(readCards(Buffer.from(backupCards(cards))), cards);
+});
+
+test('quoted punctuation and nested structures do not cut a value into separate fields', () => {
+  const key = '叶子 "一", [二]';
+  const nested = '[{"label":"a,b:}", "size":1.00}, false, null]';
+  const value = 'a"b,c:d\\tail\n下一行';
+  const text = `{\n ${JSON.stringify(key)} : ${JSON.stringify(value)}, "详情": ${nested}, "空":null}`;
+  assert.deepEqual(makeCards(text).fields, [
+    {key,value}, {key:'详情',value:nested}, {key:'空',value:'null'}
+  ]);
+  assert.deepEqual(makeCards(String.raw`{"a":true,"\u0061":false}`).fields, [
+    {key:'a',value:'true'}, {key:'a',value:'false'}
+  ]);
+});
+
+test('malformed JSON and ambiguous backups are rejected before replacing cards', () => {
+  assert.throws(() => makeCards('{"未完成":"草稿"'), /JSON/);
+  assert.throws(() => makeCards('{"标题":"示例",}'), /JSON/);
+  assert.throws(() => makeCards('{}'));
+  assert.throws(() => makeCards('{' + Array(501).fill('"x":1').join(',') + '}'));
+  const bad = String.raw`{"format":"ops-drag-fill-v1","text":"A","\u0074ext":"B"}`;
+  assert.throws(() => readCards(Buffer.from(bad)));
+});

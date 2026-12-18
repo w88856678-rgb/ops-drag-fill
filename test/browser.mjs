@@ -45,6 +45,18 @@ try {
       assert.equal(await page.locator('.field-value').innerText(), '展厅');
     }
   }
+  const broken = '{"标题":"草稿"';
+  await get('rawInput').fill(broken);
+  await get('saveButton').click();
+  assert.equal(await get('rawInput').inputValue(), broken);
+  assert.equal(await page.locator('.field-value').innerText(), '展厅');
+  const longNumber = String(2n ** 53n + 1n);
+  await get('rawInput').fill(`{"数值":${longNumber},"数值":1.20}`);
+  await get('saveButton').click();
+  assert.deepEqual(await page.locator('.field-value').allTextContents(), [longNumber, '1.20']);
+  await page.locator('.field-card button').first().click();
+  assert.equal(await get('selected-value').inputValue(), longNumber);
+  await get('editButton').click();
   await get('rawInput').fill('日期：2027-04-15\n场地：花园');
   await get('rawInput').press('Control+Enter');
   await get('filter').fill('场地');
