@@ -72,3 +72,40 @@ test('malformed JSON and ambiguous backups are rejected before replacing cards',
   const bad = String.raw`{"format":"ops-drag-fill-v1","text":"A","\u0074ext":"B"}`;
   assert.throws(() => readCards(Buffer.from(bad)));
 });
+
+test('tabular pastes preserve embedded lines, quoted tabs, double quotes and duplicate rows', () => {
+  const text = '标题\t纸船\r\n备注\t"第一行\r\n时间：10:30\r\n地点：花园"\r\n备注\t"甲\t乙，""到场"""\r编号\t00019';
+  const cards = makeCards(text);
+  assert.deepEqual(cards.fields, [
+    {key:'标题',value:'纸船'},
+    {key:'备注',value:'第一行\n时间：10:30\n地点：花园'},
+    {key:'备注',value:'甲\t乙，"到场"'},
+    {key:'编号',value:'00019'}
+  ]);
+  assert.deepEqual(readCards(Buffer.from(backupCards(cards))), cards);
+});
+
+test('do not attach a blank field or an unfinished cell to the previous value', () => {
+  for (const text of ['\t内容','名称\t','前\t一\n后\t\n末\t三','前\t一\n\t下一项',
+                      '空白\t"  "','备注\t"两行\n文字','备注\t"内容"多余']) {
+    assert.throws(() => makeCards(text), /表格/);
+  }
+});
+
+test('standalone quotes, mixed plain lines and a quoted key keep their meaning', () => {
+  const cards = makeCards('说明：开头\r"一段话"\r"列\t名"\t"  正文  "\n日期\t10:30');
+  assert.deepEqual(cards.fields, [
+    {key:'说明', value:'开头\n"一段话"'},
+    {key:'列\t名',value:'  正文  '},
+    {key:'日期',value:'10:30'}
+  ]);
+});
+
+test('a multiline column name may contain escaped quotes before the first tab', () => {
+  const raw = '"长\r\n""标题"""\t"一\n二"\r\n编号\t01';
+  const cards = makeCards(raw);
+  assert.deepEqual(cards.fields, [
+    {key:'长\n"标题"',value:'一\n二'}, {key:'编号',value:'01'}
+  ]);
+  assert.deepEqual(readCards(Buffer.from(backupCards(cards))), cards);
+});

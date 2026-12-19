@@ -83,10 +83,9 @@ function render() {
 }
 
 function saveRaw(raw, { fromDrop = false } = {}) {
-  const clean = cleanText(raw);
-  if (!clean) { showToast("请输入字段或取消编辑。"); return; }
+  if (!cleanText(raw)) { showToast("请输入字段或取消编辑。"); return; }
   let candidate;
-  try { candidate = makeCards(clean); }
+  try { candidate = makeCards(raw); }
   catch (error) { showToast(error.message); return; }
   if (fromDrop && !editorSection.classList.contains("hidden") &&
       cleanText(rawInput.value) && rawInput.value !== raw &&

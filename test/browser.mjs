@@ -57,6 +57,17 @@ try {
   await page.locator('.field-card button').first().click();
   assert.equal(await get('selected-value').inputValue(), longNumber);
   await get('editButton').click();
+  await get('rawInput').fill('备注\t"第一行\n时间：10:30"\n序号\t00019');
+  await get('saveButton').click();
+  assert.deepEqual(await page.locator('.field-value').allTextContents(), ['第一行\n时间：10:30', '00019']);
+  await get('editButton').click();
+  for (const bad of ['备注\t"缺少结尾', '序号\t', '\t无标题']) {
+    await get('rawInput').fill(bad);
+    await get('saveButton').click();
+    assert.equal(await get('rawInput').inputValue(), bad);
+    assert.equal(await page.locator('.field-card').count(), 2);
+    assert.equal(await page.locator('.field-value').last().textContent(), '00019');
+  }
   await get('rawInput').fill('日期：2027-04-15\n场地：花园');
   await get('rawInput').press('Control+Enter');
   await get('filter').fill('场地');
