@@ -92,6 +92,28 @@ try {
   assert.equal(await page.locator('.field-card').count(),0);
   await restore(true);
   assert.equal(await page.locator('.field-card').count(),2);
+  await get('editButton').click();
+  await get('rawInput').fill('场地：教室\n备注：彩排');
+  await get('saveButton').click();
+  await get('editButton').click();
+  const draft = '场地：修改中';
+  await get('rawInput').fill(draft);
+  const warnings = [];
+  const dismiss = dialog => { warnings.push(dialog.message()); return dialog.dismiss(); };
+  page.once('dialog', dismiss);
+  await get('save-local').click();
+  assert.match(warnings[0], /上次生成/);
+  page.once('dialog', dismiss);
+  await get('load-local').setInputFiles(await download.path());
+  await get('transfer-result').getByText(/已取消/).waitFor();
+  assert.match(warnings[1], /新增 1 张，移除 1 张，修改 1 张，相同 0 张/);
+  assert.match(warnings[1], /编辑将丢失/);
+  assert.doesNotMatch(warnings[1], /花园|教室|彩排|修改中|场地|备注/);
+  assert.equal(await get('rawInput').inputValue(), draft);
+  assert.deepEqual(await page.locator('.field-value').allTextContents(), ['教室','彩排']);
+  await restore(true);
+  assert.equal(await get('rawInput').inputValue(), '');
+  assert.deepEqual(await page.locator('.field-value').allTextContents(), ['2027-04-15','花园']);
   await page.goto(new URL('../demo.html',import.meta.url).href);
   const drop=(id,value)=>get(id).evaluate((input,text)=>{
     const dataTransfer=new DataTransfer();

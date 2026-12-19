@@ -148,8 +148,17 @@ bindDrag(allCard, () => currentData.raw);
 render();
 
 const transfer = document.querySelector("#transfer-result");
+function hasDraftChanges() {
+  return !editorSection.classList.contains("hidden") &&
+    rawInput.value !== currentData.raw.replace(/\r\n?/g, "\n");
+}
+
 document.querySelector("#save-local").onclick = () => {
   if (!currentData.raw) return;
+  if (hasDraftChanges() && !confirm("当前编辑尚未生成卡片。备份只包含上次生成的资料，仍要下载吗？")) {
+    rawInput.focus();
+    return;
+  }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([backupCards(currentData)], {type:"application/json"}));
   link.download = "field-cards.json";
@@ -171,7 +180,14 @@ document.querySelector("#load-local").onchange = async event => {
     return;
   }
   if (revision !== current) return;
-  if (!confirm("将用备份中的 " + candidate.fields.length + " 个字段替换当前资料和草稿。继续吗？")) {
+  const diff = compareCards(currentData.fields, candidate.fields);
+  const summary = [
+    "用备份中的 " + candidate.fields.length + " 张卡片替换当前资料？",
+    "新增 " + diff.added + " 张，移除 " + diff.removed + " 张，修改 " + diff.changed + " 张，相同 " + diff.unchanged + " 张。",
+    "恢复后采用备份里的原文和顺序。"
+  ];
+  if (hasDraftChanges()) summary.push("尚未生成卡片的编辑将丢失。");
+  if (!confirm(summary.join("\n"))) {
     transfer.textContent = "已取消恢复。";
     return;
   }

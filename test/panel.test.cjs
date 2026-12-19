@@ -109,3 +109,22 @@ test('a multiline column name may contain escaped quotes before the first tab', 
   ]);
   assert.deepEqual(readCards(Buffer.from(backupCards(cards))), cards);
 });
+
+test('restore summary matches repeated fields by value first and reveals counts only', () => {
+  const {compareCards} = require('../fields.js');
+  const before = makeCards('标签：叶子\n标签：石头\n标签：叶子\n场地：花园').fields;
+  const after = makeCards('标签：石头\n标签：叶子\n标签：种子\n日期：周六').fields;
+  const saved = JSON.stringify([before, after]);
+  assert.deepEqual(compareCards(before, after), {added:1, removed:1, changed:1, unchanged:2});
+  assert.deepEqual(compareCards(before, before.slice().reverse()),
+    {added:0, removed:0, changed:0, unchanged:4});
+  assert.equal(JSON.stringify([before, after]), saved);
+});
+
+test('restore preview accounts for extra copies and empty panels', () => {
+  const {compareCards} = require('../fields.js');
+  const rows = makeCards('类型：甲\n类型：甲').fields;
+  assert.deepEqual(compareCards([], rows), {added:2, removed:0, changed:0, unchanged:0});
+  assert.deepEqual(compareCards(rows, rows.slice(1)), {added:0, removed:1, changed:0, unchanged:1});
+  assert.deepEqual(compareCards(rows, []), {added:0, removed:2, changed:0, unchanged:0});
+});

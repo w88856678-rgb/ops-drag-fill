@@ -166,10 +166,34 @@ function readCards(buffer) {
   return makeCards(data.text);
 }
 
+// Match exact pairs before changed values so reordered duplicate names stay unchanged.
+function compareCards(current, incoming) {
+  const remaining = current.slice();
+  const unmatched = [];
+  for (const field of incoming) {
+    const i = remaining.findIndex(old => old.key === field.key && old.value === field.value);
+    if (i < 0) unmatched.push(field);
+    else remaining.splice(i, 1);
+  }
+  let changed = 0;
+  for (const field of unmatched) {
+    const i = remaining.findIndex(old => old.key === field.key);
+    if (i < 0) continue;
+    remaining.splice(i, 1);
+    changed++;
+  }
+  return {
+    added: unmatched.length - changed,
+    removed: remaining.length,
+    changed,
+    unchanged: incoming.length - unmatched.length
+  };
+}
+
 function matches(field, query) {
   const normalize = s => cleanText(s).normalize("NFKC").toLowerCase();
   const text = normalize(field.key) + " " + normalize(field.value);
   return normalize(query).split(/\s+/).every(word => text.includes(word));
 }
 
-if (typeof module !== "undefined") module.exports = {matches,parseText,makeCards,backupCards,readCards};
+if (typeof module !== "undefined") module.exports = {compareCards,matches,parseText,makeCards,backupCards,readCards};
