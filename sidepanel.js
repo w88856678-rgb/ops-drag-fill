@@ -23,6 +23,19 @@ function bindDrag(element, payloadFactory) {
   });
 }
 
+const copyArea = document.querySelector("#copy-area");
+const selectedValue = document.querySelector("#selected-value");
+let selectedButton = null;
+
+function clearSelection(restoreFocus = false) {
+  const trigger = selectedButton;
+  selectedButton = null;
+  selectedValue.value = "";
+  copyArea.hidden = true;
+  if (trigger) trigger.setAttribute("aria-expanded", "false");
+  if (restoreFocus && trigger?.isConnected && !trigger.closest("[hidden]")) trigger.focus();
+}
+
 function filterCards() {
   const query = document.querySelector("#filter").value;
   let count = 0;
@@ -30,6 +43,7 @@ function filterCards() {
     card.hidden = !matches(currentData.fields[i], query);
     if (!card.hidden) count++;
   });
+  if (selectedButton?.closest("[hidden]")) clearSelection();
   document.querySelector("#found").textContent = !query ? "" : count ? "匹配 " + count + " 个字段" : "没有匹配的字段";
 }
 document.querySelector("#filter").oninput = filterCards;
@@ -37,8 +51,7 @@ document.querySelector("#filter").oninput = filterCards;
 function render() {
   document.querySelector("#filter").value = "";
   document.querySelector("#found").textContent = "";
-  document.querySelector("#selected-value").value = "";
-  document.querySelector("#copy-area").hidden = true;
+  clearSelection();
   const hasData = Boolean(currentData.raw);
   document.querySelector("#save-local").disabled = !hasData;
   dropZone.classList.toggle("hidden", hasData);
@@ -69,12 +82,16 @@ function render() {
     choose.className = "choose-value";
     choose.textContent = "选取";
     choose.setAttribute("aria-label", "选取字段 " + field.key);
+    choose.setAttribute("aria-controls", "copy-area");
+    choose.setAttribute("aria-expanded", "false");
     choose.onclick = () => {
-      document.querySelector("#copy-area").hidden = false;
-      const target = document.querySelector("#selected-value");
-      target.value = field.value;
-      target.focus();
-      target.select();
+      clearSelection();
+      selectedButton = choose;
+      choose.setAttribute("aria-expanded", "true");
+      copyArea.hidden = false;
+      selectedValue.value = field.value;
+      selectedValue.focus();
+      selectedValue.select();
     };
     card.append(key, value, choose);
     bindDrag(card, () => field.value);
@@ -127,6 +144,7 @@ document.querySelector("#pasteButton").addEventListener("click", async (event) =
 
 document.querySelector("#saveButton").addEventListener("click", () => saveRaw(rawInput.value));
 document.querySelector("#editButton").addEventListener("click", () => {
+  clearSelection();
   if (editorSection.classList.contains("hidden")) rawInput.value = currentData.raw;
   editorSection.classList.remove("hidden");
   rawInput.focus();
@@ -165,7 +183,10 @@ document.querySelector("#save-local").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1500);
 };
-rawInput.addEventListener("input", () => { revision++; });
+rawInput.addEventListener("input", () => {
+  revision++;
+  clearSelection();
+});
 document.querySelector("#load-local").onchange = async event => {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -197,12 +218,10 @@ document.querySelector("#load-local").onchange = async event => {
   transfer.textContent = "已恢复 " + candidate.fields.length + " 张卡片。";
 };
 
-document.querySelector("#selected-value").onkeydown = event => {
-  if (event.key === "Escape") {
-    event.target.value = "";
-    document.querySelector("#copy-area").hidden = true;
-    document.querySelector("#editButton").focus();
-  }
+selectedValue.onkeydown = event => {
+  if (event.key !== "Escape" || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  clearSelection(true);
 };
 
 function cancelEdit() {
