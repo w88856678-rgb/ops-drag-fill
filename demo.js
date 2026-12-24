@@ -18,7 +18,7 @@ accept.onclick=()=>{
   showChanges();
   report.textContent='已保留当前字段。下一轮从这些值开始。';
 };
-document.querySelectorAll('input, select').forEach(control => {
+document.querySelectorAll('input, select, textarea').forEach(control => {
   control.addEventListener('input', () => {
     originals.forget(control);
     showChanges();
@@ -26,11 +26,17 @@ document.querySelectorAll('input, select').forEach(control => {
   control.addEventListener('dragover', event => event.preventDefault());
   control.addEventListener('drop', event => {
     event.preventDefault();
-    const next = event.dataTransfer.getData('text/plain').trim();
-    if (control.readOnly || control.disabled || !next) {
+    const raw = event.dataTransfer.getData('text/plain');
+    if (control.readOnly || control.disabled || !raw.trim()) {
       report.textContent = '只读或空白，不改动。';
       return;
     }
+    const multiline = control.tagName === 'TEXTAREA';
+    if (!multiline && /[\r\n]/.test(raw.trim())) {
+      report.textContent = '多行内容请拖到「完整资料」，当前字段未修改。';
+      return;
+    }
+    const next = multiline ? raw.replace(/\r\n?/g, '\n') : raw.trim();
     const test = control.cloneNode(true);
     test.value = next;
     if (test.value !== next || (test.maxLength > 0 && next.length > test.maxLength)) {

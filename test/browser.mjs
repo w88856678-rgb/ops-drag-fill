@@ -128,12 +128,37 @@ try {
   await restore(true);
   assert.equal(await get('rawInput').inputValue(), '');
   assert.deepEqual(await page.locator('.field-value').allTextContents(), ['2027-04-15','花园']);
+  const fullText=await get('allCard').evaluate(card=>{
+    const dataTransfer=new DataTransfer();
+    card.dispatchEvent(new DragEvent('dragstart',{dataTransfer,cancelable:true}));
+    return dataTransfer.getData('text/plain');
+  });
+  assert.equal(fullText,'日期：2027-04-15\n场地：花园');
   await page.goto(new URL('../demo.html',import.meta.url).href);
   const drop=(id,value)=>get(id).evaluate((input,text)=>{
     const dataTransfer=new DataTransfer();
     dataTransfer.setData('text/plain',text);
     input.dispatchEvent(new DragEvent('drop',{dataTransfer,cancelable:true}));
   },value);
+  const originalTitle=await get('title').inputValue();
+  await drop('title',fullText);
+  assert.equal(await get('title').inputValue(),originalTitle);
+  assert.match(await get('report').textContent(),/多行内容/);
+  await drop('notes',fullText);
+  assert.equal(await get('notes').inputValue(),fullText);
+  assert.ok((await get('changes').innerText()).includes(fullText));
+  await get('undo').click();
+  assert.equal(await get('notes').inputValue(),'');
+  await drop('notes',' 第一行\r\n\t第二行 ');
+  assert.equal(await get('notes').inputValue(),' 第一行\n\t第二行 ');
+  await get('accept').click();
+  await drop('notes','  \n ');
+  assert.equal(await get('notes').inputValue(),' 第一行\n\t第二行 ');
+  await drop('notes',fullText);
+  await get('undo').click();
+  assert.equal(await get('notes').inputValue(),' 第一行\n\t第二行 ');
+  await drop('notes',fullText);
+  await get('notes').fill('手写一段\n保留两行');
   await drop('date','bad');await drop('code','test');await drop('place','花园');
   assert.equal(await get('date').inputValue(),'');
   assert.equal(await get('code').inputValue(),'DEMO');
@@ -142,6 +167,7 @@ try {
   await get('undo').click();
   assert.equal(await get('place').inputValue(),'花园');
   assert.equal(await get('title').inputValue(),'人工修改');
+  assert.equal(await get('notes').inputValue(),'手写一段\n保留两行');
   assert.deepEqual(errors,[]);
   console.log('Side panel, backup, keyboard and demo form passed');
 } finally {
